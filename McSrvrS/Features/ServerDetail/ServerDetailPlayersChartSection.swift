@@ -137,7 +137,7 @@ struct ServerDetailPlayersChartSection: View {
                         }
                         .font(.title)
                         .bold()
-                        
+
                         Text(snapshot.domain.description)
                             .font(.caption)
                             .foregroundStyle(.secondary)

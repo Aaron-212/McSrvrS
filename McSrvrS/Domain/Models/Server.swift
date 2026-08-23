@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+
 #if !WIDGET_EXTENSION
     import os
 #endif
@@ -46,67 +47,67 @@ final class Server {
         return false
     }
 
-#if !WIDGET_EXTENSION
-    // MARK: - Server Status Updates
+    #if !WIDGET_EXTENSION
+        // MARK: - Server Status Updates
 
-    @MainActor
-    func updateStatus() async {
-        let status = ServerStatus(server: self, state: .loading)
-        statuses.append(status)
+        @MainActor
+        func updateStatus() async {
+            let status = ServerStatus(server: self, state: .loading)
+            statuses.append(status)
 
-        let pingResult = await JavaServerPinger.shared.ping(
-            address: address
-        )
+            let pingResult = await JavaServerPinger.shared.ping(
+                address: address
+            )
 
-        if case .failure(.cancelled) = pingResult {
-            discardStatusUpdate(status)
-            return
+            if case .failure(.cancelled) = pingResult {
+                discardStatusUpdate(status)
+                return
+            }
+
+            switch pingResult {
+            case .success(let statusData):
+                status.state = .success(statusData)
+                lastSeenDate = .now
+            case .failure(let error):
+                status.state = .error(error.description)
+            }
+
+            status.timestamp = .now
+            lastUpdatedDate = .now
+            saveStatusUpdate()
+
+            if statuses.count % 10 == 0 {
+                cleanupOldStatuses()
+            }
         }
 
-        switch pingResult {
-        case .success(let statusData):
-            status.state = .success(statusData)
-            lastSeenDate = .now
-        case .failure(let error):
-            status.state = .error(error.description)
+        // MARK: - Cleanup
+
+        private func discardStatusUpdate(_ status: ServerStatus) {
+            statuses.removeAll { $0 === status }
+            modelContext?.delete(status)
         }
 
-        status.timestamp = .now
-        lastUpdatedDate = .now
-        saveStatusUpdate()
+        private func cleanupOldStatuses() {
+            guard let oneYearAgo = Calendar.current.date(byAdding: .year, value: -1, to: Date.now) else {
+                return
+            }
 
-        if statuses.count % 10 == 0 {
-            cleanupOldStatuses()
-        }
-    }
+            let initialCount = statuses.count
+            statuses.removeAll { $0.timestamp < oneYearAgo }
 
-    // MARK: - Cleanup
-
-    private func discardStatusUpdate(_ status: ServerStatus) {
-        statuses.removeAll { $0 === status }
-        modelContext?.delete(status)
-    }
-
-    private func cleanupOldStatuses() {
-        guard let oneYearAgo = Calendar.current.date(byAdding: .year, value: -1, to: Date.now) else {
-            return
+            let removedCount = initialCount - statuses.count
+            if removedCount > 0 {
+                log.info("Cleaned up \(removedCount) old status records for server '\(self.name)'")
+            }
         }
 
-        let initialCount = statuses.count
-        statuses.removeAll { $0.timestamp < oneYearAgo }
-
-        let removedCount = initialCount - statuses.count
-        if removedCount > 0 {
-            log.info("Cleaned up \(removedCount) old status records for server '\(self.name)'")
+        private func saveStatusUpdate() {
+            do {
+                try modelContext?.save()
+            } catch {
+                log.error("Could not save status update for server '\(self.name)': \(error.localizedDescription)")
+            }
         }
-    }
-
-    private func saveStatusUpdate() {
-        do {
-            try modelContext?.save()
-        } catch {
-            log.error("Could not save status update for server '\(self.name)': \(error.localizedDescription)")
-        }
-    }
-#endif
+    #endif
 }

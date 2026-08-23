@@ -5,7 +5,7 @@ import WidgetKit
 struct TimelineProvider: AppIntentTimelineProvider {
     typealias Intent = ConfigurationAppIntent
     typealias Entry = SimpleEntry
-    
+
     func placeholder(in context: Context) -> SimpleEntry {
         SimpleEntry(
             date: Date(),
@@ -40,7 +40,8 @@ struct TimelineProvider: AppIntentTimelineProvider {
         let context = ModelContext(container)
 
         if let identifier,
-           let selectedServer = fetchServer(with: identifier, in: context) {
+            let selectedServer = fetchServer(with: identifier, in: context)
+        {
             return ServerSnapshot(server: selectedServer)
         }
 
@@ -290,8 +291,8 @@ struct McSrvrS_Widgets: Widget {
     }
 }
 
-private extension ServerSnapshot {
-    static var previewOnline: ServerSnapshot {
+extension ServerSnapshot {
+    fileprivate static var previewOnline: ServerSnapshot {
         preview(
             name: "Survival Realm",
             lastUpdatedDate: Date.now.addingTimeInterval(-45),
@@ -299,7 +300,7 @@ private extension ServerSnapshot {
         )
     }
 
-    static var previewOffline: ServerSnapshot {
+    fileprivate static var previewOffline: ServerSnapshot {
         preview(
             name: "Creative Build",
             lastUpdatedDate: Date.now.addingTimeInterval(-8 * 60),
@@ -307,7 +308,7 @@ private extension ServerSnapshot {
         )
     }
 
-    static var previewLoading: ServerSnapshot {
+    fileprivate static var previewLoading: ServerSnapshot {
         ServerSnapshot(
             id: UUID(),
             name: "Minigames Hub",
@@ -317,7 +318,7 @@ private extension ServerSnapshot {
         )
     }
 
-    static func preview(
+    fileprivate static func preview(
         name: String,
         lastUpdatedDate: Date,
         state: ServerStatus.StatusState
@@ -332,8 +333,8 @@ private extension ServerSnapshot {
     }
 }
 
-private extension ServerStatus.StatusData {
-    static var previewOnline: ServerStatus.StatusData {
+extension ServerStatus.StatusData {
+    fileprivate static var previewOnline: ServerStatus.StatusData {
         ServerStatus.StatusData(
             version: ServerStatus.Version(name: "1.21.6", protocol: 770),
             players: ServerStatus.Players(

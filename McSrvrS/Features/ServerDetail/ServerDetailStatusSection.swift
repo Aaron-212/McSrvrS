@@ -102,5 +102,4 @@ struct ServerDetailStatusSection: View {
         }
     }
 
-
 }

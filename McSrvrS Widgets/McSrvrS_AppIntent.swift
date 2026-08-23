@@ -1,7 +1,7 @@
-import WidgetKit
 import AppIntents
 import Foundation
 import SwiftData
+import WidgetKit
 
 struct ConfigurationAppIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource { "Server Status" }
@@ -9,11 +9,11 @@ struct ConfigurationAppIntent: WidgetConfigurationIntent {
 
     @Parameter(title: "Server")
     var server: SelectedServerEntity?
-    
+
     init(server: SelectedServerEntity? = nil) {
         self.server = server
     }
-    
+
     init() {}
 }
 
@@ -41,7 +41,7 @@ struct SelectedServerEntity: AppEntity, Identifiable {
         self.name = name
         self.address = address
     }
-    
+
     init(server: ServerSnapshot) {
         self.init(
             serverID: server.id,
@@ -63,7 +63,7 @@ struct SelectedServerQuery: EntityQuery {
     func suggestedEntities() async throws -> [SelectedServerEntity] {
         try Self.fetchEntities()
     }
-    
+
     func defaultResult() async throws -> SelectedServerEntity? {
         try Self.fetchEntities().first
     }
@@ -75,7 +75,8 @@ struct SelectedServerQuery: EntityQuery {
             sortBy: [SortDescriptor(\.orderIndex)]
         )
 
-        return try context
+        return
+            try context
             .fetch(descriptor)
             .map(SelectedServerEntity.init(server:))
     }

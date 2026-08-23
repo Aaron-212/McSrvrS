@@ -5,22 +5,22 @@ import Testing
 struct JavaStatusParsingTests {
     @Test func parsesStatusJsonWithObjectDescription() throws {
         let json = """
-        {
-          "version": { "name": "1.20.4", "protocol": 765 },
-          "players": {
-            "max": 100,
-            "online": 5,
-            "sample": [
-              {
-                "name": "Alex",
-                "id": "11111111-2222-3333-4444-555555555555"
-              }
-            ]
-          },
-          "description": { "text": "Hello from JSON" },
-          "favicon": "data:image/png;base64,abc"
-        }
-        """
+            {
+              "version": { "name": "1.20.4", "protocol": 765 },
+              "players": {
+                "max": 100,
+                "online": 5,
+                "sample": [
+                  {
+                    "name": "Alex",
+                    "id": "11111111-2222-3333-4444-555555555555"
+                  }
+                ]
+              },
+              "description": { "text": "Hello from JSON" },
+              "favicon": "data:image/png;base64,abc"
+            }
+            """
 
         let response = try JavaServerStatusResponse.parse(json).get()
         let status = response.toStatusData(latency: 17)
@@ -38,11 +38,11 @@ struct JavaStatusParsingTests {
 
     @Test func parsesStatusJsonWithStringDescription() throws {
         let json = """
-        {
-          "version": { "name": "1.21", "protocol": 767 },
-          "description": "Plain MOTD"
-        }
-        """
+            {
+              "version": { "name": "1.21", "protocol": 767 },
+              "description": "Plain MOTD"
+            }
+            """
 
         let response = try JavaServerStatusResponse.parse(json).get()
 

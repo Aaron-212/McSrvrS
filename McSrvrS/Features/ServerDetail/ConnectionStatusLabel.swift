@@ -4,14 +4,14 @@ struct ConnectionStatusLabel: View {
     let server: Server
     let fontSize: Font
     let fontWeight: Font.Weight
-    
+
     var body: some View {
         Label(connectionStatusTitle, systemImage: "circle.fill")
             .font(fontSize)
             .fontWeight(fontWeight)
             .foregroundStyle(connectionStatusColor)
     }
-    
+
     private var connectionStatusColor: Color {
         switch server.currentState {
         case .success:
@@ -22,7 +22,7 @@ struct ConnectionStatusLabel: View {
             return .accent
         }
     }
-    
+
     private var connectionStatusTitle: LocalizedStringResource {
         switch server.currentState {
         case .success:
@@ -33,4 +33,4 @@ struct ConnectionStatusLabel: View {
             return "Checking..."
         }
     }
-} 
+}

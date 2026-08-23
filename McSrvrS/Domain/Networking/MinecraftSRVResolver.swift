@@ -16,7 +16,6 @@ actor MinecraftSRVResolver {
         return try? AsyncDNSResolver(options: options)
     }()
 
-
     static func resolve(
         _ address: ServerAddress
     ) async -> ResolvedServerAddress {

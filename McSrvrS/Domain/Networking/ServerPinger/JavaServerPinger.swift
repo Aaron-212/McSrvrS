@@ -30,8 +30,7 @@ actor JavaServerPinger: ServerPinger {
             return await openConnectionAndPing(resolvedAddress: directAddress)
         }
 
-        if let srvAddress = await MinecraftSRVResolver.resolveSRV(serverAddress)
-        {
+        if let srvAddress = await MinecraftSRVResolver.resolveSRV(serverAddress) {
             return await openConnectionAndPing(resolvedAddress: srvAddress)
         }
 
@@ -487,8 +486,7 @@ nonisolated struct JavaServerStatusResponse: Codable {
 
 private nonisolated final class PingConnectionState: @unchecked Sendable {
     private let lock = NSLock()
-    private var continuation:
-        CheckedContinuation<JavaServerPinger.PingResult, Never>?
+    private var continuation: CheckedContinuation<JavaServerPinger.PingResult, Never>?
     private var pendingResult: JavaServerPinger.PingResult?
     private var didResume = false
 

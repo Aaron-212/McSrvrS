@@ -1,10 +1,11 @@
+import Foundation
+import SwiftData
+import SwiftUI
+import os
+
 #if os(iOS)
     import BackgroundTasks
 #endif
-import Foundation
-import os
-import SwiftData
-import SwiftUI
 #if canImport(WidgetKit)
     import WidgetKit
 #endif

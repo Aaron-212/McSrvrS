@@ -28,17 +28,17 @@ struct ServerForm: View {
                             EmptyView()
                         }
                     }
-                        .textFieldStyle(.automatic)
+                    .textFieldStyle(.automatic)
 
                     LabeledContent("Address") {
                         TextField(text: $draft.address, prompt: Text(verbatim: "example.net or example.net:25565")) {
                             EmptyView()
                         }
-                            .autocorrectionDisabled()
-                            #if os(iOS)
-                                .textInputAutocapitalization(.never)
-                                .keyboardType(.URL)
-                            #endif
+                        .autocorrectionDisabled()
+                        #if os(iOS)
+                            .textInputAutocapitalization(.never)
+                            .keyboardType(.URL)
+                        #endif
                     }
                 } header: {
                     Text("Server Details")

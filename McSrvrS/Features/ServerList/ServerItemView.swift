@@ -10,7 +10,7 @@ struct ServerItemView: View {
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 64, height: 64)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-            
+
             VStack(alignment: .leading) {
                 HStack {
                     Text(server.name)
