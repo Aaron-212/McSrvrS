@@ -28,25 +28,34 @@ struct ServerItemView: View {
                     switch server.currentState {
                     case .success(let statusData):
                         HStack {
-                            HStack(spacing: 4) {
-                                Image(systemName: "cellularbars", variableValue: statusData.variableColor)
+                            Label {
                                 if let latency = statusData.latency {
                                     Text(verbatim: "\(latency) ms")
                                 } else {
                                     Text(verbatim: "N/A")
                                 }
+                            } icon: {
+                                Image(systemName: "cellularbars", variableValue: statusData.variableColor)
+                                    .font(.caption)
+                                    .foregroundStyle(.primary)
                             }
-                            HStack(spacing: 4) {
-                                Image(systemName: "person.2.fill")
+                            Label {
                                 if let players = statusData.players {
-                                    Text(players.online, format: .number)
-                                    Text(verbatim: "/")
-                                    Text(players.max, format: .number)
+                                    HStack {
+                                        Text(players.online, format: .number)
+                                        Text(verbatim: "/")
+                                        Text(players.max, format: .number)
+                                    }
                                 } else {
                                     Text(verbatim: "???")
                                 }
+                            } icon: {
+                                Image(systemName: "person.2.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(.primary)
                             }
                         }
+                        .labelIconToTitleSpacing(4)
                         .lineLimit(1)
                         .font(.callout)
                         if let motd = statusData.parseMotd(skipColor: true, trimWhitespace: true) {
@@ -86,16 +95,18 @@ struct ServerItemView: View {
 
 extension ServerStatus.StatusData {
     var variableColor: Double {
-        if let latency = self.latency {
-            switch latency {
-            case ..<50:
-                return 1.0
-            case 50..<1000:
-                return (Double(latency) - 150) / 850
-            default:
-                return 0.0
-            }
-        } else {
+        guard let latency else {
+            return 0
+        }
+
+        switch latency {
+        case ..<50:
+            return 1.0
+
+        case 50..<1000:
+            return (1000.0 - Double(latency)) / 950.0
+
+        default:
             return 0.0
         }
     }

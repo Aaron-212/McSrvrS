@@ -265,16 +265,18 @@ private struct OnlineDisplayView: View {
 
 extension ServerStatus.StatusData {
     var variableColor: Double {
-        if let latency = self.latency {
-            switch latency {
-            case ..<50:
-                return 1.0
-            case 50..<1000:
-                return (Double(latency) - 150) / 850
-            default:
-                return 0.0
-            }
-        } else {
+        guard let latency else {
+            return 0
+        }
+
+        switch latency {
+        case ..<50:
+            return 1.0
+
+        case 50..<1000:
+            return (1000.0 - Double(latency)) / 950.0
+
+        default:
             return 0.0
         }
     }
