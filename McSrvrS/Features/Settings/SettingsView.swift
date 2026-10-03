@@ -29,6 +29,8 @@ struct SettingsView: View {
         7200,
         10800,
         14400,
+        21600,
+        43200,
         0,
     ]
 

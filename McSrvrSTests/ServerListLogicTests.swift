@@ -9,9 +9,9 @@ struct ServerListLogicTests {
         let beta = Server(name: "Beta", address: "play.beta.net", orderIndex: 1)
         let servers = [alpha, beta]
 
-        let alphaMatches = ServerListFilter(searchText: "alp", showsOnlineOnly: false)
+        let alphaMatches = ServerListFilter(searchText: "alp", onlineStatus: .all)
             .apply(to: servers)
-        let betaMatches = ServerListFilter(searchText: "BETA.NET", showsOnlineOnly: false)
+        let betaMatches = ServerListFilter(searchText: "BETA.NET", onlineStatus: .all)
             .apply(to: servers)
 
         #expect(alphaMatches.map(\.id) == [alpha.id])
@@ -24,7 +24,7 @@ struct ServerListLogicTests {
         online.statuses = [ServerStatus(server: online, state: .success(Self.statusData()))]
         offline.statuses = [ServerStatus(server: offline, state: .error("offline"))]
 
-        let filtered = ServerListFilter(searchText: "", showsOnlineOnly: true)
+        let filtered = ServerListFilter(searchText: "", onlineStatus: .online)
             .apply(to: [online, offline])
 
         #expect(filtered.map(\.id) == [online.id])

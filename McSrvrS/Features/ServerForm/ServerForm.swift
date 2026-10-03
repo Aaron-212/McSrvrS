@@ -23,31 +23,30 @@ struct ServerForm: View {
         NavigationStack {
             Form {
                 Section {
-                    LabeledContent("Server Name") {
-                        TextField(text: $draft.name, prompt: Text("Example Server")) {
-                            EmptyView()
-                        }
-                    }
-                    .textFieldStyle(.automatic)
+                    TextField("Server Name", text: $draft.name)
+                        .autocorrectionDisabled()
 
-                    LabeledContent("Address") {
-                        TextField(text: $draft.address, prompt: Text(verbatim: "example.net or example.net:25565")) {
-                            EmptyView()
-                        }
+                    TextField("Address", text: $draft.address)
                         .autocorrectionDisabled()
                         #if os(iOS)
                             .textInputAutocapitalization(.never)
                             .keyboardType(.URL)
                         #endif
+
+                    Picker("Protocol Type", selection: $draft.protocolType) {
+                        ForEach(ServerFormDraft.ProtocolType.allCases) { protocolType in
+                            Text(protocolType.description)
+                                .tag(protocolType)
+                        }
                     }
                 } header: {
                     Text("Server Details")
-                } footer: {
-                    Text("Port is optional. Add one only when the server requires an explicit port.")
                 }
             }
-            .formStyle(.grouped)
-            .multilineTextAlignment(.trailing)
+            #if os(macOS)
+                .formStyle(.grouped)
+                .multilineTextAlignment(.trailing)
+            #endif
             .navigationTitle(isEditing ? "Edit Server" : "Add Server")
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)

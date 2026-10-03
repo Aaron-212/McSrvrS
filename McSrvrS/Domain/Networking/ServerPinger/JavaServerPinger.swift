@@ -5,7 +5,10 @@ import os
 actor JavaServerPinger: ServerPinger {
     static let shared = JavaServerPinger()
 
-    typealias PingResult = Result<ServerStatus.StatusData, ServerPingerError>
+    nonisolated static let configuration = ServerProtocolConfiguration(
+        defaultPort: 25565,
+        srvService: "_minecraft._tcp"
+    )
 
     private let logger: Logger
 
@@ -16,28 +19,7 @@ actor JavaServerPinger: ServerPinger {
         )
     }
 
-    func ping(address: String) async -> PingResult {
-        guard let serverAddress = ServerAddress(address) else {
-            return .failure(.dataError("Invalid server address."))
-        }
-
-        let directAddress = ResolvedServerAddress(
-            host: serverAddress.host,
-            port: serverAddress.portForDirectConnection
-        )
-
-        guard serverAddress.shouldResolveSRV else {
-            return await openConnectionAndPing(resolvedAddress: directAddress)
-        }
-
-        if let srvAddress = await MinecraftSRVResolver.resolveSRV(serverAddress) {
-            return await openConnectionAndPing(resolvedAddress: srvAddress)
-        }
-
-        return await openConnectionAndPing(resolvedAddress: directAddress)
-    }
-
-    private func openConnectionAndPing(
+    func openConnectionAndPing(
         resolvedAddress: ResolvedServerAddress
     ) async -> PingResult {
         let host = resolvedAddress.host
@@ -76,7 +58,7 @@ actor JavaServerPinger: ServerPinger {
                                 connection.cancel()
                                 connectionState.resume(
                                     returning: .failure(
-                                        await Self.pingerError(from: error)
+                                        Self.pingerError(from: error)
                                     )
                                 )
                             }
@@ -481,50 +463,6 @@ nonisolated struct JavaServerStatusResponse: Codable {
         } catch {
             return .failure(error)
         }
-    }
-}
-
-private nonisolated final class PingConnectionState: @unchecked Sendable {
-    private let lock = NSLock()
-    private var continuation: CheckedContinuation<JavaServerPinger.PingResult, Never>?
-    private var pendingResult: JavaServerPinger.PingResult?
-    private var didResume = false
-
-    func setContinuation(
-        _ continuation: CheckedContinuation<JavaServerPinger.PingResult, Never>
-    ) {
-        lock.lock()
-
-        if didResume {
-            let result = pendingResult ?? .failure(.cancelled)
-            pendingResult = nil
-            lock.unlock()
-            continuation.resume(returning: result)
-            return
-        }
-
-        self.continuation = continuation
-        lock.unlock()
-    }
-
-    func resume(returning result: JavaServerPinger.PingResult) {
-        lock.lock()
-        guard !didResume else {
-            lock.unlock()
-            return
-        }
-
-        didResume = true
-        let continuation = continuation
-        self.continuation = nil
-
-        if continuation == nil {
-            pendingResult = result
-        }
-
-        lock.unlock()
-
-        continuation?.resume(returning: result)
     }
 }
 

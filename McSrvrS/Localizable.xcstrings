@@ -1,8 +1,11 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@" : {
+    "" : {
 
+    },
+    "%@" : {
+      "shouldTranslate" : false
     },
     "%@ to %@" : {
       "localizations" : {
@@ -87,12 +90,12 @@
         }
       }
     },
-    "All servers are currently offline" : {
+    "All" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "所有服务器均已离线"
+            "value" : "全部"
           }
         }
       }
@@ -123,6 +126,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "后台自动刷新"
+          }
+        }
+      }
+    },
+    "Bedrock" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基岩版"
           }
         }
       }
@@ -208,7 +221,14 @@
       }
     },
     "Displays the latest saved Minecraft server statuses." : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示最后保存的我的世界服务器状态。"
+          }
+        }
+      }
     },
     "Done" : {
       "localizations" : {
@@ -236,6 +256,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑服务器"
+          }
+        }
+      }
+    },
+    "Edition" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本类型"
           }
         }
       }
@@ -276,6 +306,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "小时"
+          }
+        }
+      }
+    },
+    "Java" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Java版"
           }
         }
       }
@@ -321,10 +361,24 @@
       }
     },
     "Loading" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加载中"
+          }
+        }
+      }
     },
     "Loading server status" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载服务器状态"
+          }
+        }
+      }
     },
     "McSrvrS" : {
       "shouldTranslate" : false
@@ -389,22 +443,22 @@
         }
       }
     },
+    "No Offline Servers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有离线服务器"
+          }
+        }
+      }
+    },
     "No Online Servers" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有在线服务器"
-          }
-        }
-      }
-    },
-    "No online servers matching \"%@\"" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有找到包含“%@”的在线服务器"
           }
         }
       }
@@ -419,8 +473,15 @@
         }
       }
     },
-    "No player samples available." : {
-
+    "No player samples available" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有玩家预览"
+          }
+        }
+      }
     },
     "No players currently online" : {
       "localizations" : {
@@ -462,6 +523,16 @@
         }
       }
     },
+    "No servers match the selected filters" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有符合所选筛选条件的服务器"
+          }
+        }
+      }
+    },
     "No servers matching \"%@\"" : {
       "localizations" : {
         "zh-Hans" : {
@@ -472,11 +543,45 @@
         }
       }
     },
+    "No servers matching \"%@\" with the selected filters" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有符合所选筛选条件且包含“%@”的服务器"
+          }
+        }
+      }
+    },
     "Offline" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "离线"
+          }
+        }
+      }
     },
     "Online" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在线"
+          }
+        }
+      }
+    },
+    "Online Status" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在线状态"
+          }
+        }
+      }
     },
     "Open main window" : {
       "localizations" : {
@@ -528,8 +633,15 @@
         }
       }
     },
-    "Port is optional. Add one only when the server requires an explicit port." : {
-
+    "Protocol Type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "协议类型"
+          }
+        }
+      }
     },
     "Protocol: %lld" : {
       "localizations" : {
@@ -591,6 +703,16 @@
         }
       }
     },
+    "Reset Filters" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置筛选条件"
+          }
+        }
+      }
+    },
     "Save" : {
       "localizations" : {
         "zh-Hans" : {
@@ -632,7 +754,14 @@
       }
     },
     "Server" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器"
+          }
+        }
+      }
     },
     "Server Details" : {
       "localizations" : {
@@ -655,7 +784,14 @@
       }
     },
     "Server Not Found" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到服务器"
+          }
+        }
+      }
     },
     "Server Status" : {
       "localizations" : {
@@ -698,7 +834,14 @@
       }
     },
     "The selected server may have been deleted." : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个服务器可能已经被删除了。"
+          }
+        }
+      }
     },
     "Time" : {
       "localizations" : {

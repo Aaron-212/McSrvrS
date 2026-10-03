@@ -9,10 +9,11 @@ struct ContentView: View {
     @State private var searchText = ""
     @State private var presentedSheet: ContentSheet?
     @State private var selectedServerID: Server.ID? = nil
-    @State private var showsOnlineOnly = false
+    @State private var onlineStatus: ServerListFilter.OnlineStatus = .all
+    @State private var protocolType: Server.ProtocolType?
 
     private var filter: ServerListFilter {
-        ServerListFilter(searchText: searchText, showsOnlineOnly: showsOnlineOnly)
+        ServerListFilter(searchText: searchText, onlineStatus: onlineStatus, protocolType: protocolType)
     }
 
     private var filteredServers: [Server] {
@@ -21,27 +22,31 @@ struct ContentView: View {
 
     var body: some View {
         NavigationSplitView {
-            Group {
+            List(selection: $selectedServerID) {
+                ForEach(filteredServers) { server in
+                    NavigationLink(value: server.id) {
+                        ServerItemView(server: server)
+                    }
+                    .swipeActions(edge: .leading) {
+                        refreshServerButton(serverID: server.id)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .onDelete(perform: deleteServers)
+                .onMove(perform: moveServers)
+            }
+            .listStyle(.plain)
+            .overlay {
                 if servers.isEmpty {
                     unavailableContent(hasServers: false)
                 } else if filteredServers.isEmpty {
                     unavailableContent(hasServers: true)
-                } else {
-                    List(selection: $selectedServerID) {
-                        ForEach(filteredServers) { server in
-                            serverRow(server)
-                        }
-                        .onDelete(perform: deleteServers)
-                        .onMove(perform: moveServers)
-                    }
-                    .listStyle(.plain)
                 }
             }
+            .animation(.default, value: filter)
             .navigationTitle("McSrvrS")
             .navigationSubtitle("\(filteredServers.count) Servers")
-            #if os(macOS)
-                .navigationSplitViewColumnWidth(min: 250, ideal: 320)
-            #endif
+            .navigationSplitViewColumnWidth(min: 250, ideal: 320)
             .toolbar {
                 #if os(iOS)
                     if horizontalSizeClass == .compact {
@@ -123,23 +128,41 @@ struct ContentView: View {
     }
 
     private var filterServerButton: some View {
-        Toggle(isOn: $showsOnlineOnly) {
-            Label("Filter Servers", systemImage: "line.3.horizontal.decrease")
+        Menu {
+            Picker("Online Status", selection: $onlineStatus) {
+                ForEach(ServerListFilter.OnlineStatus.allCases) { status in
+                    Text(status.description)
+                        .tag(status)
+                }
+            }
+            .pickerStyle(.inline)
+
+            Picker("Edition", selection: $protocolType) {
+                Text("All")
+                    .tag(Optional<Server.ProtocolType>.none)
+                ForEach(Server.ProtocolType.allCases) { protocolType in
+                    Text(protocolType.description)
+                        .tag(Optional(protocolType))
+                }
+            }
+            .pickerStyle(.inline)
+
+            if filter.hasActiveFilters {
+                Divider()
+                Button("Reset Filters", action: resetFilters)
+            }
+        } label: {
+            Label(
+                "Filter Servers",
+                systemImage: filter.hasActiveFilters
+                    ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease"
+            )
         }
     }
 
     private var addServerButton: some View {
         Button(action: addServer) {
             Label("Add Server", systemImage: "plus")
-        }
-    }
-
-    private func serverRow(_ server: Server) -> some View {
-        NavigationLink(value: server.id) {
-            ServerItemView(server: server)
-        }
-        .swipeActions(edge: .leading) {
-            refreshServerButton(serverID: server.id)
         }
     }
 
@@ -166,7 +189,9 @@ struct ContentView: View {
         } description: {
             Text(filter.unavailableContentDescription(hasServers: hasServers))
         } actions: {
-            if !hasServers {
+            if hasServers && filter.hasActiveFilters {
+                Button("Reset Filters", action: resetFilters)
+            } else if !hasServers {
                 Button(action: addServer) {
                     Label("Add Server", systemImage: "plus")
                 }
@@ -175,6 +200,11 @@ struct ContentView: View {
                 .controlSize(.large)
             }
         }
+    }
+
+    private func resetFilters() {
+        onlineStatus = .all
+        protocolType = nil
     }
 
     private func addServer() {
@@ -214,7 +244,7 @@ struct ContentView: View {
 
         presentedSheet = nil
         searchText = ""
-        showsOnlineOnly = false
+        resetFilters()
         selectedServerID = serverID
     }
 }

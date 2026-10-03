@@ -2,32 +2,68 @@ import Foundation
 import SwiftUI
 
 struct ServerListFilter: Equatable {
-    var searchText: String
-    var showsOnlineOnly: Bool
+    enum OnlineStatus: String, CaseIterable, Identifiable {
+        case all
+        case online
+        case offline
 
-    func apply(to servers: [Server]) -> [Server] {
-        let matchingServers =
-            searchText.isEmpty
-            ? servers
-            : servers.filter { server in
-                server.name.localizedCaseInsensitiveContains(searchText)
-                    || server.addressDescription.localizedCaseInsensitiveContains(searchText)
+        var id: Self { self }
+
+        var description: LocalizedStringResource {
+            switch self {
+            case .all:
+                "All"
+            case .online:
+                "Online"
+            case .offline:
+                "Offline"
             }
-
-        guard showsOnlineOnly else {
-            return matchingServers
         }
 
-        return matchingServers.filter(\.isOnline)
+        func matches(_ server: Server) -> Bool {
+            switch self {
+            case .all:
+                true
+            case .online:
+                server.isOnline
+            case .offline:
+                if case .error = server.currentState { true } else { false }
+            }
+        }
+    }
+
+    var searchText: String
+    var onlineStatus: OnlineStatus = .all
+    var protocolType: Server.ProtocolType?
+
+    var hasActiveFilters: Bool {
+        onlineStatus != .all || protocolType != nil
+    }
+
+    func apply(to servers: [Server]) -> [Server] {
+        servers.filter { server in
+            let matchesSearch =
+                searchText.isEmpty
+                || server.name.localizedCaseInsensitiveContains(searchText)
+                || server.addressDescription.localizedCaseInsensitiveContains(searchText)
+
+            return matchesSearch && onlineStatus.matches(server)
+                && (protocolType == nil || server.protocolType == protocolType)
+        }
     }
 
     func unavailableContentTitle(hasServers: Bool) -> LocalizedStringResource {
         if !hasServers {
             return "No Servers Added"
-        } else if showsOnlineOnly && !searchText.isEmpty {
-            return "No Results"
-        } else if showsOnlineOnly {
-            return "No Online Servers"
+        } else if searchText.isEmpty && protocolType == nil {
+            switch onlineStatus {
+            case .all:
+                return "No Results"
+            case .online:
+                return "No Online Servers"
+            case .offline:
+                return "No Offline Servers"
+            }
         } else {
             return "No Results"
         }
@@ -36,10 +72,10 @@ struct ServerListFilter: Equatable {
     func unavailableContentDescription(hasServers: Bool) -> LocalizedStringResource {
         if !hasServers {
             return "Add your first Minecraft server to get started"
-        } else if showsOnlineOnly && !searchText.isEmpty {
-            return "No online servers matching \"\(searchText)\""
-        } else if showsOnlineOnly {
-            return "All servers are currently offline"
+        } else if hasActiveFilters && !searchText.isEmpty {
+            return "No servers matching \"\(searchText)\" with the selected filters"
+        } else if hasActiveFilters {
+            return "No servers match the selected filters"
         } else {
             return "No servers matching \"\(searchText)\""
         }

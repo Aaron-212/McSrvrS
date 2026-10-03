@@ -17,17 +17,18 @@ actor MinecraftSRVResolver {
     }()
 
     static func resolve(
-        _ address: ServerAddress
+        _ address: ServerAddress,
+        configuration: ServerProtocolConfiguration
     ) async -> ResolvedServerAddress {
         if let port = address.port {
             return ResolvedServerAddress(host: address.host, port: port)
         }
 
-        guard let resolvedAddress = await resolveSRV(address)
+        guard let resolvedAddress = await resolveSRV(address, configuration: configuration)
         else {
             return ResolvedServerAddress(
                 host: address.host,
-                port: address.portForDirectConnection
+                port: address.portForDirectConnection(using: configuration)
             )
         }
 
@@ -35,17 +36,18 @@ actor MinecraftSRVResolver {
     }
 
     static func resolveSRV(
-        _ address: ServerAddress
+        _ address: ServerAddress,
+        configuration: ServerProtocolConfiguration
     ) async -> ResolvedServerAddress? {
-        guard address.shouldResolveSRV else {
+        guard let queryName = configuration.srvQueryName(for: address) else {
             logger.debug("Skipping SRV lookup for \(address.description, privacy: .public)")
             return nil
         }
 
-        logger.info("Starting SRV lookup for \(address.host, privacy: .public)")
+        logger.info("Starting SRV lookup for \(queryName, privacy: .public)")
 
-        guard let record = await querySRVRecord(for: address.host) else {
-            logger.info("No SRV record resolved for \(address.host, privacy: .public)")
+        guard let record = await querySRVRecord(named: queryName) else {
+            logger.info("No SRV record resolved for \(queryName, privacy: .public)")
             return nil
         }
 
@@ -56,13 +58,11 @@ actor MinecraftSRVResolver {
         return ResolvedServerAddress(host: record.host, port: record.port)
     }
 
-    private static func querySRVRecord(for host: String) async -> SRVRecord? {
+    private static func querySRVRecord(named queryName: String) async -> SRVRecord? {
         guard let resolver else {
             logger.error("SRV resolver could not be initialized")
             return nil
         }
-
-        let queryName = "_minecraft._tcp.\(host)"
 
         do {
             let records = try await querySRVRecords(
@@ -72,14 +72,14 @@ actor MinecraftSRVResolver {
 
             for record in records {
                 logger.debug(
-                    "SRV record received for \(host, privacy: .public): target=\(record.host, privacy: .public) port=\(record.port) priority=\(record.priority) weight=\(record.weight)"
+                    "SRV record received for \(queryName, privacy: .public): target=\(record.host, privacy: .public) port=\(record.port) priority=\(record.priority) weight=\(record.weight)"
                 )
             }
 
             let selectedRecord = selectRecord(from: records)
             if let selectedRecord {
                 logger.info(
-                    "Selected SRV record for \(host, privacy: .public): \(selectedRecord.host, privacy: .public):\(selectedRecord.port)"
+                    "Selected SRV record for \(queryName, privacy: .public): \(selectedRecord.host, privacy: .public):\(selectedRecord.port)"
                 )
             }
 

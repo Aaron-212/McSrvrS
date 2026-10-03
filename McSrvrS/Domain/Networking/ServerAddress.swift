@@ -79,8 +79,8 @@ nonisolated struct ServerAddress: Equatable {
         return "\(host):\(port)"
     }
 
-    var portForDirectConnection: UInt16 {
-        port ?? 25565
+    func portForDirectConnection(using configuration: ServerProtocolConfiguration) -> UInt16 {
+        port ?? configuration.defaultPort(for: host)
     }
 
     var shouldResolveSRV: Bool {

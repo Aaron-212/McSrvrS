@@ -7,6 +7,24 @@ import SwiftData
 
 @Model
 final class Server {
+    enum ProtocolType: String, Codable, CaseIterable, Equatable, Identifiable {
+        case java
+        case bedrock
+
+        var description: LocalizedStringResource {
+            switch self {
+            case .java:
+                "Java"
+            case .bedrock:
+                "Bedrock"
+            }
+        }
+
+        var id: String {
+            rawValue
+        }
+    }
+
     // Calculated
     @Attribute(.unique)
     var id: UUID
@@ -14,17 +32,19 @@ final class Server {
     // User defined
     var name: String
     var address: String
+    var protocolType: ProtocolType = ProtocolType.java
     // Auto generated
     @Relationship(deleteRule: .cascade, inverse: \ServerStatus.server)
     var statuses: [ServerStatus] = []
     var lastSeenDate: Date?
     var lastUpdatedDate: Date
 
-    init(name: String, address: String, orderIndex: Int) {
+    init(name: String, address: String, orderIndex: Int, protocolType: ProtocolType = .java) {
         self.id = UUID()
         self.orderIndex = orderIndex
         self.name = name
         self.address = address
+        self.protocolType = protocolType
         self.lastUpdatedDate = Date.now
     }
 
@@ -55,7 +75,7 @@ final class Server {
             let status = ServerStatus(server: self, state: .loading)
             statuses.append(status)
 
-            let pingResult = await JavaServerPinger.shared.ping(
+            let pingResult = await protocolType.pinger.ping(
                 address: address
             )
 

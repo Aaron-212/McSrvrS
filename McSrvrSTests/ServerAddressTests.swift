@@ -9,7 +9,7 @@ struct ServerAddressTests {
         #expect(address.host == "play.example.net")
         #expect(address.port == nil)
         #expect(address.description == "play.example.net")
-        #expect(address.portForDirectConnection == 25565)
+        #expect(address.portForDirectConnection(using: JavaServerPinger.configuration) == 25565)
         #expect(address.shouldResolveSRV)
     }
 
@@ -19,7 +19,7 @@ struct ServerAddressTests {
         #expect(address.host == "play.example.net")
         #expect(address.port == 25566)
         #expect(address.description == "play.example.net:25566")
-        #expect(address.portForDirectConnection == 25566)
+        #expect(address.portForDirectConnection(using: JavaServerPinger.configuration) == 25566)
         #expect(!address.shouldResolveSRV)
     }
 
@@ -38,8 +38,8 @@ struct ServerAddressTests {
 
         #expect(!ipv4.shouldResolveSRV)
         #expect(!ipv6.shouldResolveSRV)
-        #expect(ipv4.portForDirectConnection == 25565)
-        #expect(ipv6.portForDirectConnection == 25565)
+        #expect(ipv4.portForDirectConnection(using: JavaServerPinger.configuration) == 25565)
+        #expect(ipv6.portForDirectConnection(using: JavaServerPinger.configuration) == 25565)
     }
 
     @Test func rejectsMalformedAddresses() {

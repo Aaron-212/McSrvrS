@@ -225,7 +225,7 @@ private struct OnlinePlayersView: View {
                 }
             }
         } else {
-            Text("No player samples available.")
+            Text("No player samples available")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: 110, alignment: .leading)

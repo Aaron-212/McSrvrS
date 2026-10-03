@@ -1,12 +1,16 @@
 import Foundation
 
 struct ServerFormDraft: Equatable {
+    typealias ProtocolType = Server.ProtocolType
+
     var name: String
     var address: String
+    var protocolType: ProtocolType
 
     init(server: Server? = nil) {
         self.name = server?.name ?? ""
         self.address = server?.address ?? ""
+        self.protocolType = server?.protocolType ?? .java
     }
 
     var isValid: Bool {
@@ -16,6 +20,7 @@ struct ServerFormDraft: Equatable {
     func apply(to server: Server) {
         server.name = trimmedName
         server.address = parsedAddress?.description ?? trimmedAddress
+        server.protocolType = protocolType
         server.lastUpdatedDate = .now
     }
 
@@ -23,7 +28,8 @@ struct ServerFormDraft: Equatable {
         Server(
             name: trimmedName,
             address: parsedAddress?.description ?? trimmedAddress,
-            orderIndex: orderIndex
+            orderIndex: orderIndex,
+            protocolType: protocolType
         )
     }
 
