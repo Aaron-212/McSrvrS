@@ -212,7 +212,7 @@ private struct OnlinePlayersView: View {
     let statusData: ServerStatus.StatusData
 
     var body: some View {
-        if let samples = statusData.players?.sample {
+        if let samples = statusData.players?.sample, !samples.isEmpty {
             VStack(alignment: .trailing) {
                 Text("Online")
                     .font(.caption)
@@ -239,26 +239,27 @@ private struct OnlineDisplayView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            HStack(spacing: 4) {
-                Image(systemName: "cellularbars", variableValue: statusData.variableColor)
+            Label {
                 if let latency = statusData.latency {
                     Text(verbatim: "\(latency) ms")
                 } else {
                     Text(verbatim: "N/A")
                 }
+            } icon: {
+                Image(systemName: "cellularbars", variableValue: statusData.variableColor)
             }
-
-            HStack(spacing: 4) {
-                Image(systemName: "person.2.fill")
+            
+            Label {
                 if let players = statusData.players {
                     Text(players.online, format: .number)
-                    Text(verbatim: "/")
-                    Text(players.max, format: .number)
                 } else {
                     Text(verbatim: "???")
                 }
+            } icon: {
+                Image(systemName: "person.2.fill")
             }
         }
+        .labelIconToTitleSpacing(4)
     }
 }
 
