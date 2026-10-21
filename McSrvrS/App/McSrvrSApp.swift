@@ -17,7 +17,7 @@ struct McSrvrSApp: App {
         modelContainer: AppModelContainer.shared
     )
 
-    private static let appRefreshTaskIdentifier = "personal.aaron212.mcsrvrs.refresh"
+    private static let appRefreshTaskIdentifier = "com.aaron212.mcsrvrs.refresh"
 
     var body: some Scene {
         WindowGroup {
