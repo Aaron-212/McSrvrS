@@ -7,22 +7,6 @@
     "%@" : {
       "shouldTranslate" : false
     },
-    "%@ to %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ to %2$@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@至%2$@"
-          }
-        }
-      }
-    },
     "%lld Servers" : {
       "localizations" : {
         "en" : {
@@ -53,6 +37,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "3M" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "季"
           }
         }
       }
@@ -106,16 +100,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "以及%u位玩家…"
-          }
-        }
-      }
-    },
-    "Average Player Count" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "平均玩家数量"
           }
         }
       }
@@ -210,6 +194,16 @@
         }
       }
     },
+    "D" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日"
+          }
+        }
+      }
+    },
     "Day" : {
       "localizations" : {
         "zh-Hans" : {
@@ -300,6 +294,16 @@
         }
       }
     },
+    "H" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时"
+          }
+        }
+      }
+    },
     "Hour" : {
       "localizations" : {
         "zh-Hans" : {
@@ -360,6 +364,16 @@
         }
       }
     },
+    "Latest" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新"
+          }
+        }
+      }
+    },
     "Loading" : {
       "localizations" : {
         "zh-Hans" : {
@@ -376,6 +390,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在加载服务器状态"
+          }
+        }
+      }
+    },
+    "M" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月"
+          }
+        }
+      }
+    },
+    "Maximum" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高"
           }
         }
       }
@@ -399,6 +433,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MOTD文本"
+          }
+        }
+      }
+    },
+    "Minimum" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最低"
           }
         }
       }
@@ -443,6 +487,26 @@
         }
       }
     },
+    "Next period" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一时段"
+          }
+        }
+      }
+    },
+    "No Data" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无数据"
+          }
+        }
+      }
+    },
     "No Offline Servers" : {
       "localizations" : {
         "zh-Hans" : {
@@ -459,16 +523,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有在线服务器"
-          }
-        }
-      }
-    },
-    "No player count data available" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有玩家数量历史数据"
           }
         }
       }
@@ -593,22 +647,22 @@
         }
       }
     },
+    "player" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人"
+          }
+        }
+      }
+    },
     "Player Count" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "玩家数量"
-          }
-        }
-      }
-    },
-    "Player Count History" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "玩家数量历史"
           }
         }
       }
@@ -629,6 +683,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "玩家"
+          }
+        }
+      }
+    },
+    "players" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人"
+          }
+        }
+      }
+    },
+    "Players Online" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在线玩家"
+          }
+        }
+      }
+    },
+    "Previous period" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一时段"
           }
         }
       }
@@ -659,6 +743,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "季度"
+          }
+        }
+      }
+    },
+    "Range" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "范围"
           }
         }
       }
@@ -873,12 +967,32 @@
         }
       }
     },
+    "W" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "周"
+          }
+        }
+      }
+    },
     "Week" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "周"
+          }
+        }
+      }
+    },
+    "Y" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年"
           }
         }
       }

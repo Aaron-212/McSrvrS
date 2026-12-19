@@ -1,328 +1,150 @@
-import Charts
+import SwiftData
 import SwiftUI
 
-enum PlayerHistorySpan: CaseIterable {
-    case lastHour
-    case lastDay
-    case lastWeek
-    case lastMonth
-    case lastQuarter
-    case lastYear
-
-    var title: LocalizedStringResource {
-        switch self {
-        case .lastHour: return "Hour"
-        case .lastDay: return "Day"
-        case .lastWeek: return "Week"
-        case .lastMonth: return "Month"
-        case .lastQuarter: return "Quarter"
-        case .lastYear: return "Year"
-        }
-    }
-}
-
-struct PlayerCountSample {
-    let timestamp: Date
-    let playerCount: Int?
-}
-
-struct PlayerCountHistorySnapshot {
-    let samples: [PlayerCountSample]
-    let hasData: Bool
-    let domain: ClosedRange<Date>
-    let average: Int?
-
-    init(
-        server: Server,
-        span: PlayerHistorySpan,
-        calendar: Calendar = .current,
-        now: Date = .now
-    ) {
-        let startDate = Self.offsetDate(for: span, calendar: calendar, now: now)
-        let samples = server.statuses
-            .filter { $0.timestamp >= startDate }
-            .sorted { $0.timestamp < $1.timestamp }
-            .map { status in
-                PlayerCountSample(
-                    timestamp: status.timestamp,
-                    playerCount: status.statusData?.players.map { Int($0.online) }
-                )
-            }
-        let lowerBound = max(startDate, samples.first?.timestamp ?? startDate)
-        let upperBound = samples.last?.timestamp ?? now
-        let domain = lowerBound...upperBound
-        let hasData = samples.contains { $0.playerCount != nil }
-
-        self.samples = samples
-        self.hasData = hasData
-        self.domain = domain
-        self.average = Self.averagePlayerCount(hasData, for: samples, between: domain)
-    }
-
-    private static func offsetDate(for span: PlayerHistorySpan, calendar: Calendar, now: Date) -> Date {
-        switch span {
-        case .lastHour:
-            return calendar.date(byAdding: .hour, value: -1, to: now) ?? now
-        case .lastDay:
-            return calendar.date(byAdding: .day, value: -1, to: now) ?? now
-        case .lastWeek:
-            return calendar.date(byAdding: .day, value: -7, to: now) ?? now
-        case .lastMonth:
-            return calendar.date(byAdding: .month, value: -1, to: now) ?? now
-        case .lastQuarter:
-            return calendar.date(byAdding: .month, value: -3, to: now) ?? now
-        case .lastYear:
-            return calendar.date(byAdding: .year, value: -1, to: now) ?? now
-        }
-    }
-
-    private static func averagePlayerCount(
-        _ hasData: Bool,
-        for dataPoints: [PlayerCountSample],
-        between span: ClosedRange<Date>
-    ) -> Int? {
-        guard hasData else { return nil }
-
-        let validCounts =
-            dataPoints
-            .filter { span.contains($0.timestamp) }
-            .compactMap(\.playerCount)
-
-        guard !validCounts.isEmpty else { return nil }
-
-        let total = validCounts.reduce(0, +)
-        return total / validCounts.count
-    }
-}
-
 struct ServerDetailPlayersChartSection: View {
-    let server: Server
-    @Binding var selectedSpan: PlayerHistorySpan
-    @State private var isInspectingChart: Bool = false
-    @State private var inspectedDate: Date = .now
+    let serverID: UUID
+
+    @Environment(\.calendar) private var calendar
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Query private var earliest: [ServerStatus]
+    @State private var span: PlayerHistorySpan = .day
+    @State private var page: Int? = 0
+    @State private var selection: Date?
+
+    init(serverID: UUID) {
+        self.serverID = serverID
+        var query = FetchDescriptor<ServerStatus>(
+            predicate: #Predicate { $0.server?.id == serverID },
+            sortBy: [SortDescriptor(\.timestamp)]
+        )
+        query.fetchLimit = 1
+        _earliest = Query(query)
+    }
 
     var body: some View {
-        let snapshot = PlayerCountHistorySnapshot(server: server, span: selectedSpan)
-
         SectionView {
-            HStack {
-                Label("Player Count History", systemImage: "chart.line.uptrend.xyaxis")
-                    .font(.headline)
-
-                Spacer()
-            }
+            Label("Players Online", systemImage: "chart.bar.fill")
+                .font(.headline)
+                .frame(maxWidth: .infinity, alignment: .leading)
         } content: {
-            VStack(alignment: .leading, spacing: 12) {
-                Picker("Select Span", selection: $selectedSpan) {
-                    ForEach(PlayerHistorySpan.allCases, id: \.self) { span in
-                        Text(span.title)
-                            .tag(span)
+            VStack(spacing: 12) {
+                Picker("Select Span", selection: $span) {
+                    ForEach(PlayerHistorySpan.allCases, id: \.self) { option in
+                        Text(option.abbreviation)
+                            .accessibilityLabel(Text(option.title))
+                            .tag(option)
                     }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .buttonSizing(.flexible)
 
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text("Average Player Count")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Group {
-                            if let average = snapshot.average {
-                                Text(average, format: .number)
-                            } else {
-                                Text(verbatim: "N/A")
-                            }
-                        }
-                        .font(.title)
-                        .bold()
-
-                        Text(snapshot.domain.description)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 8)
-                    .opacity(isInspectingChart ? 0 : 1)
-                    .transition(.opacity)
-
-                    Spacer()
+                TimelineView(.everyMinute) { context in
+                    history(now: context.date)
                 }
-
-                Group {
-                    if snapshot.hasData {
-                        Chart {
-                            if isInspectingChart, let dataPoint = nearestDataPoint(for: snapshot.samples) {
-                                RuleMark(
-                                    x: .value("Time", dataPoint.timestamp)
-                                )
-                                .foregroundStyle(.secondary)
-                                .annotation(
-                                    spacing: 12,
-                                    overflowResolution: .init(x: .fit, y: .disabled)
-                                ) {
-                                    dataPointAnnotation(for: dataPoint)
-                                }
-                            }
-
-                            ForEach(snapshot.samples, id: \.timestamp) { dataPoint in
-                                if let playerCount = dataPoint.playerCount {
-                                    LineMark(
-                                        x: .value("Time", dataPoint.timestamp),
-                                        y: .value("Player Count", playerCount)
-                                    )
-
-                                    AreaMark(
-                                        x: .value("Time", dataPoint.timestamp),
-                                        y: .value("Player Count", playerCount),
-                                    )
-                                    .foregroundStyle(
-                                        LinearGradient(
-                                            gradient: Gradient(
-                                                colors: [
-                                                    .accent.opacity(0.5),
-                                                    .accent.opacity(0.2),
-                                                    .accent.opacity(0.0),
-                                                ]
-                                            ),
-                                            startPoint: .top,
-                                            endPoint: .bottom
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                        .frame(height: 240)
-                        .chartXScale(domain: snapshot.domain)
-                        .chartYScale(domain: 0...max(10, snapshot.samples.compactMap(\.playerCount).max() ?? 10))
-                        #if os(macOS)
-                            .chartOverlay { proxy in
-                                Color.clear
-                                .onContinuousHover { hoverPhase in
-                                    switch hoverPhase {
-                                    case .active(let location):
-                                        if let date: Date = proxy.value(atX: location.x, as: Date.self) {
-                                            withAnimation(.easeOut(duration: 0.2)) {
-                                                isInspectingChart = true
-                                            }
-                                            inspectedDate = date
-                                        }
-                                    case .ended:
-                                        withAnimation(.easeOut(duration: 0.2)) {
-                                            isInspectingChart = false
-                                        }
-                                    }
-                                }
-                            }
-                        #else
-                            .chartOverlay { proxy in
-                                GeometryReader { _ in
-                                    Rectangle()
-                                    .fill(Color.clear)
-                                    .contentShape(Rectangle())
-                                    .gesture(
-                                        DragGesture(minimumDistance: 0)
-                                            .onChanged { value in
-                                                if let date: Date = proxy.value(
-                                                    atX: value.location.x,
-                                                    as: Date.self
-                                                ) {
-                                                    withAnimation(.easeOut(duration: 0.2)) {
-                                                        isInspectingChart = true
-                                                    }
-                                                    inspectedDate = date
-                                                }
-                                            }
-                                            .onEnded { _ in
-                                                withAnimation(.easeOut(duration: 0.2)) {
-                                                    isInspectingChart = false
-                                                }
-                                            }
-                                    )
-                                }
-                            }
-                        #endif
-                    } else {
-                        VStack(spacing: 8) {
-                            Image(systemName: "chart.line.downtrend.xyaxis")
-                                .font(.title2)
-                                .foregroundStyle(.secondary)
-
-                            Text("No player count data available")
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        }
-                        .frame(height: 240)
-                        .padding()
-                    }
-                }
-                .frame(maxWidth: .infinity)
             }
         }
         .padding()
     }
 
-    private func dataPointAnnotation(for dataPoint: PlayerCountSample) -> some View {
-        VStack(alignment: .leading) {
-            Text("Player Count")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Group {
-                if let playerCount = dataPoint.playerCount {
-                    Text(playerCount, format: .number)
-                } else {
-                    Text(verbatim: "N/A")
+    private func history(now: Date) -> some View {
+        let first = span.page(containing: earliest.first?.timestamp ?? now, now: now, calendar: calendar)
+        return ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(first...0, id: \.self) { index in
+                    PlayerHistoryPage(
+                        serverID: serverID,
+                        span: span,
+                        interval: span.interval(page: index, now: now, calendar: calendar),
+                        selection: $selection
+                    ) {
+                        if horizontalSizeClass == .regular {
+                            navigation(index: index, first: first)
+                        }
+                    }
+                    .containerRelativeFrame(.horizontal)
                 }
             }
-            .font(.title)
-            .bold()
-            Text(dataPoint.timestamp.formatted(date: .abbreviated, time: .standard))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            .scrollTargetLayout()
         }
-        .padding(8)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
+        .scrollIndicators(.hidden)
+        .scrollTargetBehavior(.paging)
+        .defaultScrollAnchor(.trailing)
+        .scrollPosition(id: $page, anchor: .trailing)
+        .id(span)
+        .onChange(of: page) { selection = nil }
+        .onChange(of: span) { oldSpan, newSpan in
+            let oldWindow = oldSpan.interval(page: page ?? 0, now: now, calendar: calendar)
+            let anchor = selection ?? oldWindow.upperBound.addingTimeInterval(-1)
+            page = max(first, newSpan.page(containing: anchor, now: now, calendar: calendar))
+            selection = nil
+        }
     }
 
-    private func nearestDataPoint(for dataPoints: [PlayerCountSample]) -> PlayerCountSample? {
-        guard !dataPoints.isEmpty else { return nil }
-
-        var lo = 0
-        var hi = dataPoints.count
-        while lo < hi {
-            let mid = (lo + hi) / 2
-            if dataPoints[mid].timestamp < inspectedDate {
-                lo = mid + 1
-            } else {
-                hi = mid
+    private func navigation(index: Int, first: Int) -> some View {
+        HStack(spacing: 0) {
+            Button {
+                page = index - 1
+            } label: {
+                Label("Previous period", systemImage: "chevron.backward")
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
+            .disabled(index <= first)
+            Button {
+                page = 0
+            } label: {
+                Text("Latest")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .disabled(index == 0)
+            Button {
+                page = index + 1
+            } label: {
+                Label("Next period", systemImage: "chevron.forward")
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .disabled(index >= 0)
         }
-
-        if lo == 0 {
-            return dataPoints.first
-        }
-        if lo == dataPoints.count {
-            return dataPoints.last
-        }
-
-        let prev = dataPoints[lo - 1]
-        let next = dataPoints[lo]
-
-        let diffPrev = abs(prev.timestamp.timeIntervalSince(inspectedDate))
-        let diffNext = abs(next.timestamp.timeIntervalSince(inspectedDate))
-
-        return diffPrev <= diffNext ? prev : next
+        .buttonStyle(.borderless)
     }
 }
 
-extension ClosedRange<Date> {
-    fileprivate var description: LocalizedStringResource {
-        if Calendar.current.isDate(self.lowerBound, equalTo: self.upperBound, toGranularity: .day) {
-            return
-                "\(self.lowerBound.formatted(date: .omitted, time: .standard)) to \(self.upperBound.formatted(date: .omitted, time: .standard))"
-        } else {
-            return
-                "\(self.lowerBound.formatted(date: .abbreviated, time: .omitted)) to \(self.upperBound.formatted(date: .abbreviated, time: .omitted))"
-        }
+private struct PlayerHistoryPage<Controls: View>: View {
+    @Environment(\.calendar) private var calendar
+    @Query private var statuses: [ServerStatus]
+    let span: PlayerHistorySpan
+    let interval: Range<Date>
+    @Binding var selection: Date?
+    let controls: Controls
+
+    init(
+        serverID: UUID,
+        span: PlayerHistorySpan,
+        interval: Range<Date>,
+        selection: Binding<Date?>,
+        @ViewBuilder controls: () -> Controls
+    ) {
+        let start = interval.lowerBound
+        let end = interval.upperBound
+        _statuses = Query(
+            filter: #Predicate { status in
+                status.server?.id == serverID && status.timestamp >= start && status.timestamp < end
+            },
+            sort: \.timestamp
+        )
+        self.span = span
+        self.interval = interval
+        _selection = selection
+        self.controls = controls()
+    }
+
+    var body: some View {
+        let history = PlayerHistory(span: span, interval: interval, calendar: calendar, statuses: statuses)
+        PlayerHistoryChart(history: history, selection: $selection, controls: controls)
     }
 }

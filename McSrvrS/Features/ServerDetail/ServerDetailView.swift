@@ -8,7 +8,6 @@ struct ServerDetailView: View {
     @Query private var servers: [Server]
 
     @State private var presentedEditingSheet: Bool = false
-    @State private var selectedHistorySpan: PlayerHistorySpan = .lastMonth
 
     private var server: Server? {
         servers.first
@@ -46,10 +45,8 @@ struct ServerDetailView: View {
                     ServerDetailPlayersSection(statusData: statusData)
                 }
 
-                ServerDetailPlayersChartSection(
-                    server: server,
-                    selectedSpan: $selectedHistorySpan
-                )
+                ServerDetailPlayersChartSection(serverID: server.id)
+                    .id(server.id)
 
                 ServerDetailConnectionHistorySection(server: server)
             }
