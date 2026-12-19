@@ -20,7 +20,18 @@ struct ContentView: View {
         filter.apply(to: servers)
     }
 
+    private var sampleServers: [Server] {
+        #if DEBUG
+            DebugSampleServer.shared.map { [$0.server] } ?? []
+        #else
+            []
+        #endif
+    }
+
     var body: some View {
+        let visibleSamples = filter.apply(to: sampleServers)
+        let visibleCount = filteredServers.count + visibleSamples.count
+
         NavigationSplitView {
             List(selection: $selectedServerID) {
                 ForEach(filteredServers) { server in
@@ -34,18 +45,25 @@ struct ContentView: View {
                 }
                 .onDelete(perform: deleteServers)
                 .onMove(perform: moveServers)
+
+                ForEach(visibleSamples) { server in
+                    NavigationLink(value: server.id) {
+                        ServerItemView(server: server)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             .listStyle(.plain)
             .overlay {
-                if servers.isEmpty {
+                if servers.isEmpty && sampleServers.isEmpty {
                     unavailableContent(hasServers: false)
-                } else if filteredServers.isEmpty {
+                } else if visibleCount == 0 {
                     unavailableContent(hasServers: true)
                 }
             }
             .animation(.default, value: filter)
             .navigationTitle("McSrvrS")
-            .navigationSubtitle("\(filteredServers.count) Servers")
+            .navigationSubtitle("\(visibleCount) Servers")
             .navigationSplitViewColumnWidth(min: 250, ideal: 320)
             .toolbar {
                 #if os(iOS)

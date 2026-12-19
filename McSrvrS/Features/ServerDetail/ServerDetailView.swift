@@ -23,8 +23,22 @@ struct ServerDetailView: View {
     }
 
     var body: some View {
+        #if DEBUG
+            if let sample = DebugSampleServer.shared, serverID == sample.server.id {
+                serverDetailContent(for: sample.server)
+                    .modelContainer(sample.container)
+            } else {
+                savedServerDetail
+            }
+        #else
+            savedServerDetail
+        #endif
+    }
+
+    @ViewBuilder
+    private var savedServerDetail: some View {
         if let server {
-            serverDetailContent(for: server)
+            editableServerDetail(for: server)
         } else {
             ContentUnavailableView {
                 Label("Server Not Found", systemImage: "server.rack")
@@ -56,51 +70,55 @@ struct ServerDetailView: View {
         #if os(macOS)
             .navigationTitle(server.name)
         #endif
-        .toolbar {
-            #if os(macOS)
-                if #unavailable(anyAppleOS 26) {
-                    ToolbarItem {
-                        Button {
-                            Task {
-                                await ServerRefreshService.refresh(
-                                    serverID,
-                                    modelContainer: modelContext.container
+    }
+
+    private func editableServerDetail(for server: Server) -> some View {
+        serverDetailContent(for: server)
+            .toolbar {
+                #if os(macOS)
+                    if #unavailable(anyAppleOS 26) {
+                        ToolbarItem {
+                            Button {
+                                Task {
+                                    await ServerRefreshService.refresh(
+                                        serverID,
+                                        modelContainer: modelContext.container
+                                    )
+                                }
+                            } label: {
+                                Label(
+                                    "Refresh This Server",
+                                    systemImage: "arrow.trianglehead.clockwise"
                                 )
                             }
-                        } label: {
-                            Label(
-                                "Refresh This Server",
-                                systemImage: "arrow.trianglehead.clockwise"
-                            )
                         }
                     }
-                }
-            #endif
-            ToolbarItem {
-                Button(action: { presentedEditingSheet = true }) {
-                    Label("Edit", systemImage: "pencil")
+                #endif
+                ToolbarItem {
+                    Button(action: { presentedEditingSheet = true }) {
+                        Label("Edit", systemImage: "pencil")
+                    }
                 }
             }
-        }
-        .refreshable {
-            await ServerRefreshService.refresh(
-                serverID,
-                modelContainer: modelContext.container
-            )
-        }
-        .sheet(isPresented: $presentedEditingSheet) {
-            ServerForm(editingServer: server)
-        }
-        .onReceive(
-            NotificationCenter.default.publisher(for: .refreshThisServer)
-        ) { _ in
-            Task {
+            .refreshable {
                 await ServerRefreshService.refresh(
                     serverID,
                     modelContainer: modelContext.container
                 )
             }
-        }
+            .sheet(isPresented: $presentedEditingSheet) {
+                ServerForm(editingServer: server)
+            }
+            .onReceive(
+                NotificationCenter.default.publisher(for: .refreshThisServer)
+            ) { _ in
+                Task {
+                    await ServerRefreshService.refresh(
+                        serverID,
+                        modelContainer: modelContext.container
+                    )
+                }
+            }
     }
 }
 

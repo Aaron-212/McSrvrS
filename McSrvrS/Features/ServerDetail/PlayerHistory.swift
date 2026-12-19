@@ -1,6 +1,6 @@
 import Foundation
 
-struct PlayerHistory {
+struct PlayerHistory: Identifiable {
     struct Reading: Identifiable {
         let date: Date
         let interval: Range<Date>?
@@ -27,6 +27,9 @@ struct PlayerHistory {
         }
     }
 
+    var id: Int { page }
+
+    let page: Int
     let span: PlayerHistorySpan
     let interval: Range<Date>
     let readings: [Reading]
@@ -34,7 +37,11 @@ struct PlayerHistory {
 
     // The query supplies completed and in-flight checks in ascending time order.
     // Consume each check once, keeping empty intervals available for inspection.
-    init(span: PlayerHistorySpan, interval: Range<Date>, calendar: Calendar, statuses: [ServerStatus]) {
+    init(
+        page: Int, span: PlayerHistorySpan, interval: Range<Date>, calendar: Calendar,
+        statuses: ArraySlice<ServerStatus>
+    ) {
+        self.page = page
         self.span = span
         self.interval = interval
         var readings: [Reading] = []
@@ -45,7 +52,7 @@ struct PlayerHistory {
                 readings.append(reading)
             }
         } else {
-            var remaining = statuses[...]
+            var remaining = statuses
             for bucket in span.buckets(in: interval, calendar: calendar) {
                 let duration = bucket.upperBound.timeIntervalSince(bucket.lowerBound)
                 let midpoint = bucket.lowerBound.addingTimeInterval(duration / 2)
@@ -66,6 +73,17 @@ struct PlayerHistory {
         self.summary = summary
     }
 
+    // Give each calendar period exactly one chart unit, even across DST and leap years.
+    func x(for date: Date) -> Double {
+        Double(page) + date.timeIntervalSince(interval.lowerBound)
+            / interval.upperBound.timeIntervalSince(interval.lowerBound)
+    }
+
+    func date(at x: Double) -> Date {
+        let duration = interval.upperBound.timeIntervalSince(interval.lowerBound)
+        return interval.lowerBound.addingTimeInterval((x - Double(page)) * duration)
+    }
+
     func reading(at date: Date?) -> Reading? {
         guard let date, interval.contains(date) else { return nil }
         if span == .hour {
@@ -84,7 +102,8 @@ struct PlayerHistory {
         case .month: step = 7
         case .quarter, .year: step = 3
         }
-        return stride(from: 0, to: readings.count, by: step).compactMap { readings[$0].interval?.lowerBound }
+        // Leave space for the first label of the next period at the page boundary.
+        return stride(from: 0, to: readings.count, by: step).prefix(4).compactMap { readings[$0].interval?.lowerBound }
     }
 
     var countTicks: [Int] {

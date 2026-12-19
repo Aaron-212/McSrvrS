@@ -1,88 +1,70 @@
 import Charts
 import SwiftUI
 
-struct PlayerHistoryChart<Controls: View>: View {
-    let history: PlayerHistory
+#if os(iOS)
+    import UIKit
+#endif
+
+struct PlayerHistoryChart: View {
+    let histories: [PlayerHistory]
+    let current: PlayerHistory
+    let first: Int
+    @Bindable var scroll: PlayerHistoryScroll
     @Binding var selection: Date?
-    let controls: Controls
 
     @State private var hoverDate: Date?
-
-    private var selected: PlayerHistory.Reading? { history.reading(at: hoverDate ?? selection) }
+    @State private var plotFrame = CGRect.zero
+    @State private var scrollingTicks: [Int]?
 
     var body: some View {
-        let reading = selected ?? history.summary
+        let inspected = current.reading(at: hoverDate ?? selection)
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                ViewThatFits(in: .horizontal) {
-                    HStack {
-                        summary(for: reading).fixedSize(horizontal: true, vertical: false)
-                        Spacer()
-                        controls
-                    }
-                    VStack(alignment: .leading) {
-                        summary(for: reading)
-                        controls
-                    }
-                }
-                Text(label(for: reading))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            chart
+            PlayerHistoryHeader(
+                reading: inspected ?? current.summary,
+                history: current,
+                first: first,
+                position: $scroll.position
+            )
+            chart(inspected: inspected?.date)
                 .frame(height: 240)
         }
     }
 
-    private func summary(for reading: PlayerHistory.Reading) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(reading.title)
-                .font(.caption)
-                .fontWeight(.semibold)
-                .textCase(.uppercase)
-                .foregroundStyle(.secondary)
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Text(reading.value)
-                    .font(.largeTitle.bold())
-                    .monospacedDigit()
-                if let counts = reading.counts {
-                    Text(counts == 1...1 ? LocalizedStringResource("player") : LocalizedStringResource("players"))
-                        .font(.headline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var chart: some View {
-        let ticks = history.countTicks
-        let inspected = selected?.date
+    private func chart(inspected: Date?) -> some View {
+        let ticks = scrollingTicks ?? current.countTicks
+        let timeTicks = histories.flatMap { history in history.ticks.map { history.x(for: $0) } }
         return Chart {
             if let inspected {
-                RuleMark(x: .value("Time", inspected))
+                RuleMark(x: .value("Time", current.x(for: inspected)))
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
             }
-            ForEach(history.readings) { reading in
-                if let counts = reading.counts {
-                    mark(for: reading, counts: counts)
-                        .foregroundStyle(Color.accentColor)
-                        .opacity(inspected == nil || inspected == reading.date ? 1 : 0.25)
-                        .accessibilityLabel(label(for: reading))
-                        .accessibilityValue(reading.value)
+            ForEach(histories) { history in
+                ForEach(history.readings) { reading in
+                    if let counts = reading.counts {
+                        mark(at: history.x(for: reading.date), counts: counts)
+                            .foregroundStyle(Color.accentColor)
+                            .opacity(inspected == nil || inspected == reading.date ? 1 : 0.25)
+                            .accessibilityLabel(reading.label(for: history.span, in: history.interval))
+                            .accessibilityValue(reading.value)
+                    }
                 }
             }
         }
-        .chartXScale(
-            domain: history.interval.lowerBound...history.interval.upperBound,
-            range: .plotDimension(padding: history.span == .hour ? 4 : 0)
-        )
+        .chartXScale(domain: Double(first)...1.0, range: .plotDimension(padding: 0))
+        .chartScrollableAxes(.horizontal)
+        .chartXVisibleDomain(length: 1.0)
+        .chartScrollPosition(x: $scroll.position)
+        .chartScrollTargetBehavior(.paging)
         .chartYScale(domain: 0...(ticks.last ?? 4), range: .plotDimension(padding: 7))
         .chartXAxis {
-            AxisMarks(values: history.ticks) { _ in
+            AxisMarks(preset: current.span == .week ? .aligned : .automatic, values: timeTicks) { value in
                 AxisGridLine(stroke: StrokeStyle(dash: [3, 3]))
-                AxisValueLabel(format: history.span.axisFormat, centered: false)
+                if let x = value.as(Double.self), let history = histories.first(where: { $0.page == Int(floor(x)) }) {
+                    AxisValueLabel(centered: false) {
+                        Text(history.date(at: x), format: history.span.axisFormat)
+                    }
+                }
             }
         }
         .chartYAxis {
@@ -91,21 +73,61 @@ struct PlayerHistoryChart<Controls: View>: View {
                 AxisValueLabel()
             }
         }
+        // The scrolling plot includes the time labels, so clip only at the chart's outer bounds.
+        .clipped()
         .chartOverlay { proxy in
-            GeometryReader { geometry in
-                if let frame = proxy.plotFrame {
-                    let plot = geometry[frame]
-                    interaction(proxy: proxy)
-                        .frame(width: plot.width, height: plot.height)
-                        .position(x: plot.midX, y: plot.midY)
+            // Measure the visible plot without intercepting touches intended for the chart's scroll view.
+            Color.clear
+                .allowsHitTesting(false)
+                .onGeometryChange(for: CGRect.self) { geometry in
+                    guard let frame = proxy.plotContainerFrame else { return .zero }
+                    return geometry[frame]
+                } action: {
+                    plotFrame = $0
                 }
+        }
+        .onScrollPhaseChange { _, phase in
+            if phase == .idle {
+                scrollingTicks = nil
+            } else if scrollingTicks == nil {
+                scrollingTicks = current.countTicks
             }
         }
+        .onChange(of: scroll.position) {
+            selection = nil
+            hoverDate = nil
+        }
+        .simultaneousGesture(
+            SpatialTapGesture().onEnded { tap in
+                let date = readingDate(at: tap.location)
+                selection = selection == date ? nil : date
+            }
+        )
+        #if os(macOS)
+            .onContinuousHover { phase in
+                switch phase {
+                case .active(let location): hoverDate = readingDate(at: location)
+                case .ended: hoverDate = nil
+                }
+            }
+        #elseif os(iOS)
+            .gesture(
+                ChartInspectionGesture { location in
+                    selection = readingDate(at: location)
+                }
+            )
+        #endif
+    }
+
+    private func readingDate(at point: CGPoint) -> Date? {
+        guard plotFrame.contains(point), plotFrame.width > 0 else { return nil }
+        let x = scroll.position + (point.x - plotFrame.minX) / plotFrame.width
+        return current.reading(at: current.date(at: x))?.date
     }
 
     @ChartContentBuilder
-    private func mark(for reading: PlayerHistory.Reading, counts: ClosedRange<Int>) -> some ChartContent {
-        let x = PlottableValue.value("Time", reading.date)
+    private func mark(at position: Double, counts: ClosedRange<Int>) -> some ChartContent {
+        let x = PlottableValue.value("Time", position)
         if counts.lowerBound == counts.upperBound {
             PointMark(x: x, y: .value("Player Count", counts.lowerBound))
                 .symbolSize(diameter * diameter)
@@ -120,66 +142,29 @@ struct PlayerHistoryChart<Controls: View>: View {
     }
 
     private var diameter: CGFloat {
-        switch history.span {
+        switch current.span {
         case .hour, .month: 5
         case .day: 7
         case .week, .quarter, .year: 11
         }
     }
+}
 
-    private func interaction(proxy: ChartProxy) -> some View {
-        Rectangle()
-            .fill(.clear)
-            .contentShape(Rectangle())
-            .onTapGesture { location in
-                let date = history.reading(at: proxy.value(atX: location.x))?.date
-                selection = selection == date ? nil : date
+#if os(iOS)
+    // A pan that begins before the hold succeeds belongs to the enclosing scroll views.
+    private struct ChartInspectionGesture: UIGestureRecognizerRepresentable {
+        let inspect: (CGPoint) -> Void
+
+        func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+            let press = UILongPressGestureRecognizer()
+            press.minimumPressDuration = 0.3
+            return press
+        }
+
+        func handleUIGestureRecognizerAction(_ press: UILongPressGestureRecognizer, context: Context) {
+            if press.state == .began || press.state == .changed {
+                inspect(context.converter.location(in: .local))
             }
-            #if os(macOS)
-                .onContinuousHover { phase in
-                    switch phase {
-                    case .active(let location): hoverDate = proxy.value(atX: location.x)
-                    case .ended: hoverDate = nil
-                    }
-                }
-            #else
-                .gesture(
-                    LongPressGesture(minimumDuration: 0.3)
-                        .sequenced(before: DragGesture(minimumDistance: 0))
-                        .onChanged { phase in
-                            if case .second(true, let drag?) = phase {
-                                selection = history.reading(at: proxy.value(atX: drag.location.x))?.date
-                            }
-                        }
-                )
-            #endif
-    }
-
-    private func label(for reading: PlayerHistory.Reading) -> String {
-        guard let interval = reading.interval else {
-            return reading.date.formatted(date: .abbreviated, time: .standard)
         }
-        let start = interval.lowerBound
-        let last = interval.upperBound.addingTimeInterval(-1)
-        if history.span == .hour || (history.span == .day && interval != history.interval) {
-            return (start..<interval.upperBound).formatted(.interval.month().day().hour().minute())
-        }
-        if history.span == .year {
-            return (start..<last).formatted(.interval.month().year())
-        }
-        return (start..<last).formatted(.interval.month().day().year())
     }
-}
-
-extension PlayerHistory.Reading {
-    fileprivate var title: LocalizedStringResource {
-        guard let counts else { return failed ? "Connection Failed" : "No Data" }
-        return counts.lowerBound == counts.upperBound ? "Online" : "Range"
-    }
-
-    fileprivate var value: String {
-        guard let counts else { return "—" }
-        if counts.lowerBound == counts.upperBound { return counts.lowerBound.formatted() }
-        return "\(counts.lowerBound.formatted())–\(counts.upperBound.formatted())"
-    }
-}
+#endif
