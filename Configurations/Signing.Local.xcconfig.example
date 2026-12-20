@@ -1,0 +1,10 @@
+// Copy this file to Configurations/Signing.Local.xcconfig (git-ignored)
+// and fill in your Apple Developer Team ID and globally unique identifiers.
+
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+CODE_SIGN_IDENTITY[sdk=macosx*] = Apple Development
+REGISTER_APP_GROUPS = YES
+
+// Replace with identifiers registered to your Apple Developer team:
+APP_BUNDLE_IDENTIFIER = com.example.mcsrvrs
+APP_GROUP_IDENTIFIER = group.example.mcsrvrs

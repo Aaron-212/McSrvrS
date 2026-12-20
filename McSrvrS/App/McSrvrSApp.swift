@@ -17,7 +17,17 @@ struct McSrvrSApp: App {
         modelContainer: AppModelContainer.shared
     )
 
-    private static let appRefreshTaskIdentifier = "com.aaron212.mcsrvrs.refresh"
+    private static let appRefreshTaskIdentifier: String = {
+        if let identifiers = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers")
+            as? [String],
+            let first = identifiers.first,
+            !first.isEmpty
+        {
+            return first
+        }
+        let bundleIdentifier = Bundle.main.bundleIdentifier ?? "com.aaron212.mcsrvrs"
+        return "\(bundleIdentifier).refresh"
+    }()
 
     var body: some Scene {
         WindowGroup {

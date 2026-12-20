@@ -1,0 +1,14 @@
+// Default open-source signing and identifier settings.
+// For local device, App Group, or release signing, copy Signing.Local.xcconfig.example
+// to Signing.Local.xcconfig (git-ignored) and set your own team and identifiers.
+
+CODE_SIGN_STYLE = Automatic
+DEVELOPMENT_TEAM =
+CODE_SIGN_IDENTITY[sdk=macosx*] = -
+CODE_SIGN_IDENTITY[sdk=iphonesimulator*] = -
+REGISTER_APP_GROUPS = NO
+
+APP_BUNDLE_IDENTIFIER = com.aaron212.mcsrvrs
+APP_GROUP_IDENTIFIER = group.aaron212.mcsrvrs
+
+#include? "Signing.Local.xcconfig"

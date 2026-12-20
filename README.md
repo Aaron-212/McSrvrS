@@ -26,7 +26,7 @@ McSrvrS keeps your Minecraft servers in one place and shows their latest status,
 
 ## Requirements
 
-- Xcode 26 or later
+- Xcode 27.2 or later (JSON-based `.xcproj`)
 - iOS 26 or later, or macOS 26 or later
 
 ## Getting Started
@@ -42,7 +42,17 @@ McSrvrS keeps your Minecraft servers in one place and shows their latest status,
 
 3. Select the `McSrvrS` scheme, choose an iOS simulator or your Mac, and run the app.
 
-If code signing fails on a physical device, choose your own development team in the app and widget targets. Keep both targets on the same App Group so they can share saved server data.
+### Code Signing for Local Builds
+
+Default signing settings live in `Configurations/Signing.xcconfig` with no hardcoded development team so simulator and ad-hoc macOS builds work out of the box.
+
+To sign for a physical iOS device, enable macOS App Groups/Widgets, or produce release builds without modifying tracked project files:
+
+```bash
+cp Configurations/Signing.Local.xcconfig.example Configurations/Signing.Local.xcconfig
+```
+
+Then edit `Configurations/Signing.Local.xcconfig` (git-ignored) with your Apple Developer Team ID, bundle identifier, and App Group identifier. Both the app and widget targets read these settings automatically.
 
 ## Build and Test
 

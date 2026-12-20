@@ -1,7 +1,16 @@
+import Foundation
 import SwiftData
 
 actor WidgetModelContainer {
-    static let appGroupIdentifier = "group.aaron212.mcsrvrs"
+    static let appGroupIdentifier: String = {
+        guard
+            let identifier = Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as? String,
+            !identifier.isEmpty
+        else {
+            return "group.aaron212.mcsrvrs"
+        }
+        return identifier
+    }()
 
     static let shared: ModelContainer = {
         do {
@@ -16,11 +25,19 @@ actor WidgetModelContainer {
             Server.self,
             ServerStatus.self,
         ])
-        let configuration = ModelConfiguration(
-            schema: schema,
-            allowsSave: allowsSave,
-            groupContainer: .identifier(appGroupIdentifier)
-        )
+        let configuration: ModelConfiguration
+        if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier) != nil {
+            configuration = ModelConfiguration(
+                schema: schema,
+                allowsSave: allowsSave,
+                groupContainer: .identifier(appGroupIdentifier)
+            )
+        } else {
+            configuration = ModelConfiguration(
+                schema: schema,
+                allowsSave: allowsSave
+            )
+        }
 
         return try ModelContainer(for: schema, configurations: [configuration])
     }
